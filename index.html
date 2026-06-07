@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Machine Learning Project Dashboard - Customer Segmentation using K-Means Clustering.">
+    <title>ML Project: Customer Segmentation using K-Means Clustering</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 24, 39, 0.75);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --accent-primary: #8b5cf6; /* Violet */
+            --accent-secondary: #ec4899; /* Pink */
+            --accent-success: #10b981; /* Emerald */
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.12) 0%, transparent 40%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2.5rem;
+        }
+
+        header {
+            margin-bottom: 3.5rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #fff;
+            padding: 0.4rem 1.1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: inline-block;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #ffffff, #d1d5db, var(--accent-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            max-width: 650px;
+            margin: 0 auto;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px -5px rgba(139, 92, 246, 0.12);
+            border-color: rgba(139, 92, 246, 0.25);
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.75rem;
+        }
+
+        .card-title::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 24px;
+            background: linear-gradient(to bottom, var(--accent-primary), var(--accent-secondary));
+            border-radius: 4px;
+        }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            text-align: left;
+        }
+
+        th {
+            color: var(--accent-primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 0.95rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .highlight-row {
+            background-color: rgba(139, 92, 246, 0.08);
+            border-left: 3px solid var(--accent-primary);
+        }
+
+        .badge-model {
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .badge-best {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        /* Image Display */
+        .visualization-container {
+            grid-column: span 2;
+        }
+
+        @media (max-width: 768px) {
+            .visualization-container {
+                grid-column: span 1;
+            }
+        }
+
+        .visualization-img {
+            width: 100%;
+            border-radius: 1rem;
+            border: 1px solid var(--card-border);
+            background: #111827;
+            padding: 0.5rem;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+            transition: transform 0.3s ease;
+        }
+
+        .visualization-img:hover {
+            transform: scale(1.008);
+        }
+
+        /* Interactive Predictor */
+        .predictor-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
+        }
+
+        .predict-btn {
+            grid-column: span 2;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #fff;
+            border: none;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            margin-top: 0.5rem;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .predict-btn:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        .predict-btn:active {
+            transform: translateY(1px);
+        }
+
+        .prediction-result {
+            grid-column: span 2;
+            background: rgba(17, 24, 39, 0.9);
+            border: 1px solid var(--card-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .result-header {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .result-val {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 0.5rem 0;
+            display: inline-block;
+            padding: 0.2rem 1rem;
+            border-radius: 8px;
+        }
+
+        .result-desc {
+            font-size: 0.95rem;
+            color: var(--text-main);
+            margin-bottom: 0.75rem;
+        }
+
+        .result-action {
+            font-size: 0.9rem;
+            color: var(--accent-secondary);
+            font-weight: 600;
+            background: rgba(236, 72, 153, 0.08);
+            border-left: 3px solid var(--accent-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+        }
+
+        /* List styling */
+        .features-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .features-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .feature-icon {
+            color: var(--accent-primary);
+            font-weight: bold;
+        }
+
+        .feature-details {
+            font-size: 0.9rem;
+        }
+
+        .feature-name {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        footer {
+            margin-top: 4rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--card-border);
+            padding-top: 2rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <span class="badge" id="badge-title">Machine Learning Project</span>
+            <h1 id="main-title">Customer Segmentation Dashboard</h1>
+            <p class="subtitle" id="main-subtitle">Using unsupervised K-Means Clustering to group customers into behavioral segments based on income and spending profiles.</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Card 1: Dataset & Feature Profile -->
+            <div class="card" id="card-dataset">
+                <h2 class="card-title" id="title-dataset">Dataset & Clustering Features</h2>
+                <p style="margin-bottom: 1.25rem; color: var(--text-muted); font-size: 0.95rem;">
+                    The dataset contains profile and purchase metrics for 200 retail consumers. Clustering is carried out on two vital feature variables to find distinct demographic groups:
+                </p>
+                <ul class="features-list" id="list-features">
+                    <li>
+                        <span class="feature-icon">✦</span>
+                        <div class="feature-details">
+                            <span class="feature-name">Annual Income (k$):</span> The annual income of the customer in thousands of dollars (ranges from $15k to $140k).
+                        </div>
+                    </li>
+                    <li>
+                        <span class="feature-icon">✦</span>
+                        <div class="feature-details">
+                            <span class="feature-name">Spending Score (1-100):</span> A score (1 to 100) assigned by the retailer based on historical purchase frequency and volume.
+                        </div>
+                    </li>
+                    <li>
+                        <span class="feature-icon">✦</span>
+                        <div class="feature-details">
+                            <span class="feature-name">Demographic Anchors:</span> Customer IDs, Age (18 to 70), and Gender are used post-clustering for customer profiling.
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Card 2: Interactive Predictor -->
+            <div class="card" id="card-predictor">
+                <h2 class="card-title" id="title-predictor">Interactive K-Means Classifier</h2>
+                <form id="prediction-form" class="predictor-grid" onsubmit="event.preventDefault(); classifyCustomer();">
+                    <div class="input-group">
+                        <label for="annual-income">Annual Income (k$)</label>
+                        <input type="number" id="annual-income" min="10" max="150" step="1" value="60" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="spending-score">Spending Score (1-100)</label>
+                        <input type="number" id="spending-score" min="1" max="100" step="1" value="50" required>
+                    </div>
+                    <button type="submit" class="predict-btn" id="btn-predict">Classify Customer Segment</button>
+                    
+                    <div class="prediction-result" id="result-box">
+                        <div class="result-header">Assigned Customer Segment</div>
+                        <div class="result-val" id="result-value">Segment Name</div>
+                        <div class="result-desc" id="result-desc">Segment description will load here.</div>
+                        <div class="result-action" id="result-action">Target action.</div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Card 3: Hyperparameter Selection & Metrics -->
+            <div class="card" style="grid-column: span 2;" id="card-evaluation">
+                <h2 class="card-title" id="title-evaluation">Clustering Quality & Parameter Tuning</h2>
+                <p style="margin-bottom: 1rem; color: var(--text-muted); font-size: 0.95rem;">
+                    We sweep the number of clusters $K$ from 2 to 10, measuring <strong>Inertia (Within-Cluster Sum of Squares)</strong> and the <strong>Silhouette Score</strong> to identify the ideal grouping capacity.
+                </p>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Number of Clusters (K)</th>
+                                <th>Inertia (WCSS)</th>
+                                <th>Silhouette Score</th>
+                                <th>Clustering Quality</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge-model">K = 2</span></td>
+                                <td>235.44</td>
+                                <td>0.3953</td>
+                                <td>Weak/Indistinct clusters</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge-model">K = 3</span></td>
+                                <td>142.13</td>
+                                <td>0.5148</td>
+                                <td>Moderate separation</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge-model">K = 4</span></td>
+                                <td>61.67</td>
+                                <td>0.6588</td>
+                                <td>Strong boundary resolution</td>
+                            </tr>
+                            <tr class="highlight-row">
+                                <td><span class="badge-model badge-best">K = 5 (Optimal)</span></td>
+                                <td><strong>17.05</strong></td>
+                                <td><strong>0.7596</strong></td>
+                                <td><span style="color: var(--accent-success); font-weight: 600;">Excellent separation (Peak)</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge-model">K = 6</span></td>
+                                <td>14.53</td>
+                                <td>0.6956</td>
+                                <td>Subdivided cluster clusters</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Card 4: Visualization Plots -->
+            <div class="card visualization-container" id="card-plots">
+                <h2 class="card-title" id="title-plots">Clustering Results & Diagnostic Dashboard</h2>
+                <img src="kmeans_results.png" alt="K-Means Customer Segmentation Output Plots" class="visualization-img" id="img-results">
+            </div>
+        </div>
+
+        <footer>
+            <p>Machine Learning Unsupervised Project Submission | Dataset: Customer Segmentation | Models built using Python, Scikit-Learn & Seaborn</p>
+        </footer>
+    </div>
+
+    <script>
+        // K-Means model parameters extracted from the Python fit
+        const mean = [54.685, 50.21];
+        const scale = [27.5623924, 27.8022643];
+        
+        const centroids = [
+            [-1.07565046,  1.06699942], // 0: Careless/Spendthrift
+            [-0.00299321,  0.02751574], // 1: Standard/Average
+            [-1.10866646, -1.0937958 ], // 2: Conservative/Sensible
+            [ 1.11918804,  1.10836296], // 3: Target/Premium
+            [ 1.06812208, -1.10908233]  // 4: Careful/Miser
+        ];
+
+        const segmentInfo = {
+            0: {
+                name: "Careless/Spendthrift",
+                color: "#ec4899",
+                bg: "rgba(236, 72, 153, 0.15)",
+                desc: "Low income but high spending score. They spend heavily relative to their earnings.",
+                action: "Strategy: Focus on promotional discounts, flash sales, and trendy visual marketing."
+            },
+            1: {
+                name: "Standard/Average",
+                color: "#3b82f6",
+                bg: "rgba(59, 130, 246, 0.15)",
+                desc: "Middle-income earners with moderate spending habits. Form the baseline consumer class.",
+                action: "Strategy: Enroll in customer loyalty campaigns and value package deals."
+            },
+            2: {
+                name: "Conservative/Sensible",
+                color: "#10b981",
+                bg: "rgba(16, 185, 129, 0.15)",
+                desc: "Low income and low spending score. Highly value-oriented and price-sensitive.",
+                action: "Strategy: Focus on everyday low pricing, cost-effective essentials, and utility value."
+            },
+            3: {
+                name: "Target/Premium",
+                color: "#a78bfa",
+                bg: "rgba(167, 139, 250, 0.15)",
+                desc: "High income and high spending score. Highly lucrative target segment for maximum revenue generation.",
+                action: "Strategy: Target with luxury line releases, VIP rewards, and personalized services."
+            },
+            4: {
+                name: "Careful/Miser",
+                color: "#f59e0b",
+                bg: "rgba(245, 158, 11, 0.15)",
+                desc: "High income but low spending score. Financially stable but highly conservative shoppers.",
+                action: "Strategy: Emphasize product durability, premium manufacturing, and long warranties."
+            }
+        };
+
+        function classifyCustomer() {
+            const income = parseFloat(document.getElementById('annual-income').value);
+            const spend = parseFloat(document.getElementById('spending-score').value);
+
+            // 1. Scale inputs using standard scaler params from python
+            const x0 = (income - mean[0]) / scale[0];
+            const x1 = (spend - mean[1]) / scale[1];
+            
+            // 2. Find the closest centroid (Euclidean distance)
+            let minDistance = Infinity;
+            let bestCluster = -1;
+            
+            for (let i = 0; i < centroids.length; i++) {
+                const dist = Math.sqrt(Math.pow(x0 - centroids[i][0], 2) + Math.pow(x1 - centroids[i][1], 2));
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    bestCluster = i;
+                }
+            }
+
+            const segment = segmentInfo[bestCluster];
+            
+            const resultBox = document.getElementById('result-box');
+            const resultVal = document.getElementById('result-value');
+            const resultDesc = document.getElementById('result-desc');
+            const resultAction = document.getElementById('result-action');
+            
+            resultVal.textContent = segment.name;
+            resultVal.style.color = segment.color;
+            resultVal.style.background = segment.bg;
+            resultDesc.textContent = segment.desc;
+            resultAction.textContent = segment.action;
+            resultAction.style.color = segment.color;
+            resultAction.style.borderLeftColor = segment.color;
+            
+            resultBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
